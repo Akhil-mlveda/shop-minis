@@ -1,27 +1,27 @@
-import React from 'react'
-import { useOrders, type Order, type Money } from '@shopify/shop-minis-react'
+import React, { useState } from "react";
+import { useOrders, type Order, type Money, Button } from "@shopify/shop-minis-react";
 
 function formatPrice(money: Money): string {
-  const numPrice = parseFloat(money.amount)
-  if (isNaN(numPrice)) return `${money.amount} ${money.currencyCode}`
+  const numPrice = parseFloat(money.amount);
+  if (isNaN(numPrice)) return `${money.amount} ${money.currencyCode}`;
 
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
     currency: money.currencyCode,
-  }).format(numPrice)
+  }).format(numPrice);
 }
 
 function renderStars(rating: number): React.JSX.Element {
-  const stars = []
-  const fullStars = Math.floor(rating)
-  const hasHalfStar = rating % 1 !== 0
+  const stars = [];
+  const fullStars = Math.floor(rating);
+  const hasHalfStar = rating % 1 !== 0;
 
   for (let i = 0; i < fullStars; i++) {
     stars.push(
       <span key={i} className="text-yellow-400">
         ★
       </span>
-    )
+    );
   }
 
   if (hasHalfStar) {
@@ -29,33 +29,59 @@ function renderStars(rating: number): React.JSX.Element {
       <span key="half" className="text-yellow-400">
         ☆
       </span>
-    )
+    );
   }
 
-  const emptyStars = 5 - Math.ceil(rating)
+  const emptyStars = 5 - Math.ceil(rating);
   for (let i = 0; i < emptyStars; i++) {
     stars.push(
       <span key={`empty-${i}`} className="text-gray-300">
         ☆
       </span>
-    )
+    );
   }
 
-  return <span className="flex">{stars}</span>
+  return <span className="flex">{stars}</span>;
 }
 
 export function Orders() {
-  const result = useOrders()
-  const { loading, error } = result
+  const result = useOrders();
+  const { loading, error } = result;
+  const [copied, setCopied] = useState(false);
+
+  const copyToClipboard = async () => {
+    try {
+      const text = JSON.stringify(result, null, 2);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        // Fallback for iOS and older browsers
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand("copy");
+        textArea.remove();
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+    }
+  };
 
   // Try different possible data paths
-  let orders: Order[] = []
+  let orders: Order[] = [];
   if ((result as any).data?.data) {
-    orders = (result as any).data.data
+    orders = (result as any).data.data;
   } else if ((result as any).data && Array.isArray((result as any).data)) {
-    orders = (result as any).data
+    orders = (result as any).data;
   } else if ((result as any).orders) {
-    orders = (result as any).orders
+    orders = (result as any).orders;
   }
 
   if (loading) {
@@ -67,7 +93,7 @@ export function Orders() {
           <p className="ml-2 text-sm text-blue-600">Loading orders...</p>
         </div>
       </div>
-    )
+    );
   }
 
   if (error) {
@@ -80,7 +106,7 @@ export function Orders() {
           </p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -88,7 +114,7 @@ export function Orders() {
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold">Recent Orders</h3>
         <span className="text-xs text-gray-500">
-          {orders.length} order{orders.length !== 1 ? 's' : ''}
+          {orders.length} order{orders.length !== 1 ? "s" : ""}
         </span>
       </div>
 
@@ -105,15 +131,15 @@ export function Orders() {
             const totalItems = order.lineItems.reduce(
               (sum, item) => sum + item.quantity,
               0
-            )
+            );
             const totalValue = order.lineItems.reduce((sum, item) => {
-              const price = item.product?.price
+              const price = item.product?.price;
               return (
                 sum + (price ? parseFloat(price.amount) * item.quantity : 0)
-              )
-            }, 0)
+              );
+            }, 0);
             const currency =
-              order.lineItems[0]?.product?.price?.currencyCode || 'USD'
+              order.lineItems[0]?.product?.price?.currencyCode || "USD";
 
             return (
               <div
@@ -128,7 +154,7 @@ export function Orders() {
                         {order.name}
                       </h4>
                       <span className="text-xs text-gray-500 flex-shrink-0">
-                        #{order.id.split('/').pop()?.slice(-6)}
+                        #{order.id.split("/").pop()?.slice(-6)}
                       </span>
                     </div>
 
@@ -175,7 +201,7 @@ export function Orders() {
                       })}
                     </p>
                     <p className="text-xs text-gray-500">
-                      {totalItems} item{totalItems !== 1 ? 's' : ''}
+                      {totalItems} item{totalItems !== 1 ? "s" : ""}
                     </p>
                   </div>
                 </div>
@@ -269,10 +295,33 @@ export function Orders() {
                   ))}
                 </div>
               </div>
-            )
+            );
           })}
         </div>
       )}
+      <details className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
+        <summary className="list-none cursor-pointer px-4 py-3 text-sm font-medium text-black hover:bg-gray-100 transition-colors flex items-center justify-between">
+          Hook Response Data
+          <span className="text-xs text-gray-500">▼</span>
+        </summary>
+        <div className="px-4 pb-4">
+          <div className="relative">
+            <Button
+              onClick={copyToClipboard}
+              className={`absolute top-2 right-2 px-2 py-1 text-xs rounded transition-colors ${
+                copied
+                  ? "bg-green-500 text-white"
+                  : "bg-blue-500 text-white hover:bg-blue-600"
+              }`}
+            >
+              {copied ? "Copied!" : "Copy"}
+            </Button>
+          </div>
+          <pre className="text-xs text-gray-500 overflow-auto m-0 font-mono leading-[1.5]">
+            {JSON.stringify(result, null, 2)}
+          </pre>
+        </div>
+      </details>
     </div>
-  )
+  );
 }

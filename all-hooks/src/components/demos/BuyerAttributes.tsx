@@ -1,12 +1,39 @@
-import { useBuyerAttributes } from '@shopify/shop-minis-react'
+import { Button, useBuyerAttributes } from "@shopify/shop-minis-react";
+import { useState } from "react";
 
 export function BuyerAttributes() {
-  const { buyerAttributes, loading, error } = useBuyerAttributes()
+  const { buyerAttributes, loading, error } = useBuyerAttributes();
 
   // Access buyer attributes from the correct structure
-  const categoryAffinities = buyerAttributes?.categoryAffinities
-  const genderAffinity = buyerAttributes?.genderAffinity
+  const categoryAffinities = buyerAttributes?.categoryAffinities;
+  const genderAffinity = buyerAttributes?.genderAffinity;
+  const [copied, setCopied] = useState(false);
 
+  const copyToClipboard = async () => {
+    try {
+      const text = JSON.stringify(buyerAttributes, null, 2);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        // Fallback for iOS and older browsers
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand("copy");
+        textArea.remove();
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      // Silent fail - error is logged for debugging purposes only
+      void err;
+    }
+  };
   return (
     <div className="space-y-6">
       <h3 className="text-lg font-semibold">Buyer Attributes</h3>
@@ -89,11 +116,21 @@ export function BuyerAttributes() {
           🔧 Hook API Response
         </summary>
         <div className="p-4 pt-0">
+          <Button
+            onClick={copyToClipboard}
+            className={`absolute top-2 right-2 px-2 py-1 text-xs rounded transition-colors ${
+              copied
+                ? "bg-green-500 text-white"
+                : "bg-blue-500 text-white hover:bg-blue-600"
+            }`}
+          >
+            {copied ? "Copied!" : "Copy"}
+          </Button>
           <pre className="text-sm text-gray-600 overflow-auto">
             {JSON.stringify(buyerAttributes, null, 2)}
           </pre>
         </div>
       </details>
     </div>
-  )
+  );
 }
